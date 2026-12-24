@@ -63,13 +63,13 @@ export default function SiteFooter({ settings, categories }: Props) {
         small: 'text-on-primary/70',
       }
     : {
-        wrap: 'bg-surface-raised text-text-primary border-t border-surface-border',
+        wrap: 'bg-[rgb(var(--footer-tint))] text-text-primary border-t border-[rgb(var(--footer-border))]',
         heading: 'text-text-primary',
-        body: 'text-text-muted',
-        link: 'text-text-muted hover:text-brand-primary',
+        body: 'text-text-primary/80',
+        link: 'text-text-primary/80 hover:text-brand-primary',
         social: 'bg-surface-card border border-surface-border text-text-muted hover:text-brand-primary hover:border-brand-primary/40',
-        rule: 'border-surface-border',
-        small: 'text-text-muted',
+        rule: 'border-[rgb(var(--footer-border))]',
+        small: 'text-text-primary/75',
       }
 
   return (
