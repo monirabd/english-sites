@@ -95,6 +95,12 @@ function tint(rgb: RGB, amount: number): RGB {
   return rgb.map((c) => Math.round(c + (255 - c) * amount)) as RGB
 }
 
+/** Light gray with a little of the brand colour — the "Light" footer. */
+const FOOTER_GRAY: RGB = [238, 240, 242]
+function footerTint(rgb: RGB, amount: number): RGB {
+  return FOOTER_GRAY.map((c, i) => Math.round(c * (1 - amount) + rgb[i] * amount)) as RGB
+}
+
 function luminance([r, g, b]: RGB): number {
   const f = (c: number) => {
     const v = c / 255
@@ -176,6 +182,8 @@ export function buildThemeCss(theme: ThemeSettings | undefined): string {
     '--brand-gradient': str(shade(p, 0.08)),
     '--brand-soft': str(tint(p, 0.9)),
     '--on-primary': onColor(p),
+    '--footer-tint': str(footerTint(p, 0.09)),
+    '--footer-border': str(footerTint(p, 0.2)),
     '--accent': str(a),
     '--accent-dark': str(shade(a, -0.08)),
     '--on-accent': onColor(a),
