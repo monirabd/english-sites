@@ -220,6 +220,26 @@ export const siteSettingsSchema = defineType({
           initialValue: 6,
           validation: (r) => r.min(3).max(10).integer(),
         }),
+        defineField({
+          name: 'headerStyle',
+          title: 'Header style',
+          type: 'string',
+          description: 'How the top bar looks. Menu items, links and drop-downs stay the same in every style. Colours come from the theme.',
+          options: {
+            list: [
+              { title: 'Current (logo left, menu centre, search + button right)', value: 'current' },
+              { title: 'H1 · Classic (logo left, menu right)', value: 'h1' },
+              { title: 'H2 · Dark brand bar', value: 'h2' },
+              { title: 'H3 · Centred logo, menu row below', value: 'h3' },
+              { title: 'H5 · Soft tint bar, pill menu', value: 'h5' },
+              { title: 'H6 · Underline on hover', value: 'h6' },
+              { title: 'H8 · Two rows: search box on top, dark menu bar', value: 'h8' },
+              { title: 'H9 · Floating rounded bar', value: 'h9' },
+              { title: 'H10 · Accent top line, small menu', value: 'h10' },
+            ],
+          },
+          initialValue: 'current',
+        }),
         defineField({ name: 'ctaLabel', title: 'Menu button label (optional)', type: 'string' }),
         defineField({ name: 'ctaHref', title: 'Menu button link', type: 'string' }),
         // From the first version of the menu. Only shown while a site still has links saved here; they
@@ -249,6 +269,26 @@ export const siteSettingsSchema = defineType({
           type: 'string',
           options: { list: [{ title: 'Brand colour (white text)', value: 'brand' }, { title: 'Light', value: 'light' }], layout: 'radio', direction: 'horizontal' },
           initialValue: 'brand',
+        }),
+        defineField({
+          name: 'layout',
+          title: 'Footer layout',
+          type: 'string',
+          description: '"Current" uses the Look above. The other layouts bring their own colours from the theme. Links and notices stay the same.',
+          options: {
+            list: [
+              { title: 'Current (brand block + columns, uses Look)', value: 'current' },
+              { title: 'F1 · Classic 3 columns, white', value: 'f1' },
+              { title: 'F3 · Simple centred', value: 'f3' },
+              { title: 'F5 · Soft tint columns', value: 'f5' },
+              { title: 'F6 · Accent top line, logo on the right', value: 'f6' },
+              { title: 'F7 · Split: logo left, links right', value: 'f7' },
+              { title: 'F8 · Dark centred', value: 'f8' },
+              { title: 'F9 · Rounded tint card', value: 'f9' },
+              { title: 'F10 · White columns + dark bottom strip', value: 'f10' },
+            ],
+          },
+          initialValue: 'current',
         }),
         defineField({ name: 'blurb', title: 'About text under the logo', type: 'text', rows: 3, description: 'Empty = the site tagline.', validation: (r) => r.max(300) }),
         defineField({

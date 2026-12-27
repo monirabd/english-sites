@@ -10,6 +10,8 @@ interface Props {
   items: MenuItem[]
   ctaLabel?: string
   ctaHref?: string
+  /** Colour classes for the open-menu button, so it reads on dark header bars. */
+  buttonClassName?: string
   showSearch: boolean
 }
 
@@ -62,7 +64,7 @@ function SubEntry({ item, onNavigate }: { item: MenuItem; onNavigate: () => void
   )
 }
 
-export default function MobileMenu({ items, ctaLabel, ctaHref, showSearch }: Props) {
+export default function MobileMenu({ items, ctaLabel, ctaHref, showSearch, buttonClassName = 'text-text-primary active:bg-surface-hover' }: Props) {
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
@@ -84,7 +86,7 @@ export default function MobileMenu({ items, ctaLabel, ctaHref, showSearch }: Pro
         onClick={() => setOpen(true)}
         aria-label="Open menu"
         aria-expanded={open}
-        className="w-11 h-11 -me-2 inline-flex items-center justify-center rounded-lg text-text-primary active:bg-surface-hover"
+        className={`w-11 h-11 -me-2 inline-flex items-center justify-center rounded-lg ${buttonClassName}`}
       >
         <Menu size={24} />
       </button>
