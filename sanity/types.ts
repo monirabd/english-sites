@@ -248,10 +248,14 @@ export interface SiteSettings {
     maxVisible: number
     ctaLabel?: string
     ctaHref?: string
+    /** Header look. Empty or 'current' = the original header. */
+    headerStyle?: 'current' | 'h1' | 'h2' | 'h3' | 'h5' | 'h6' | 'h8' | 'h9' | 'h10'
   }
 
   footer: {
     style: 'brand' | 'light'
+    /** Footer layout. Empty or 'current' = the original footer (coloured by "style"). */
+    layout?: 'current' | 'f1' | 'f3' | 'f5' | 'f6' | 'f7' | 'f8' | 'f9' | 'f10'
     blurb?: string
     /** Empty = Categories, Quick Links and Contact */
     columns: FooterColumnEntry[]

@@ -10,8 +10,8 @@ interface Props {
   categories: NavCategory[]
 }
 
-const barLink =
-  'inline-flex items-center gap-1 min-h-[44px] px-3 rounded-lg text-[15px] font-medium whitespace-nowrap text-text-primary/80 hover:text-brand-primary hover:bg-surface-hover transition-colors'
+const barBase = 'inline-flex items-center gap-1 min-h-[44px] px-3 text-[15px] font-medium whitespace-nowrap transition-colors'
+const barLink = `${barBase} rounded-lg text-text-primary/80 hover:text-brand-primary hover:bg-surface-hover`
 
 function ItemLink({ item, className }: { item: MenuItem; className: string }) {
   const external = /^https?:\/\//i.test(item.href) || item.href.startsWith('mailto:')
@@ -70,11 +70,11 @@ function PanelEntry({ item, flip }: { item: MenuItem; flip: boolean }) {
   )
 }
 
-function BarItem({ item, onRight }: { item: MenuItem; onRight: boolean }) {
-  if (!item.children?.length) return <ItemLink item={item} className={barLink} />
+function BarItem({ item, onRight, linkClass = barLink }: { item: MenuItem; onRight: boolean; linkClass?: string }) {
+  if (!item.children?.length) return <ItemLink item={item} className={linkClass} />
   return (
     <div className="relative group">
-      <Link prefetch={false} href={item.href} className={barLink}>
+      <Link prefetch={false} href={item.href} className={linkClass}>
         {item.label}
         <ChevronDown size={14} aria-hidden="true" className="opacity-60 transition-transform group-hover:rotate-180" />
       </Link>
@@ -89,10 +89,10 @@ function BarItem({ item, onRight }: { item: MenuItem; onRight: boolean }) {
   )
 }
 
-function MoreItem({ items }: { items: MenuItem[] }) {
+function MoreItem({ items, linkClass = barLink }: { items: MenuItem[]; linkClass?: string }) {
   return (
     <div className="relative group">
-      <button type="button" aria-haspopup="true" className={barLink}>
+      <button type="button" aria-haspopup="true" className={linkClass}>
         More
         <ChevronDown size={14} aria-hidden="true" className="opacity-60 transition-transform group-hover:rotate-180" />
       </button>
@@ -107,38 +107,179 @@ function MoreItem({ items }: { items: MenuItem[] }) {
   )
 }
 
+export type HeaderStyle = 'current' | 'h1' | 'h2' | 'h3' | 'h5' | 'h6' | 'h8' | 'h9' | 'h10'
+
+interface Look {
+  /** Classes on <header> */
+  header: string
+  /** Classes on the main row */
+  row: string
+  /** Where the menu sits in the row */
+  nav: string
+  link: string
+  icon: string
+  cta: string
+  burger: string
+  /** Dark bar: an image logo sits on a white chip so it stays readable */
+  dark?: boolean
+}
+
+const quietIcon = 'text-text-primary/80 hover:text-brand-primary hover:bg-surface-hover'
+const onDarkLink = `${barBase} rounded-lg text-on-primary/90 hover:text-on-primary hover:bg-on-primary/10`
+const onDarkIcon = 'text-on-primary/90 hover:text-on-primary hover:bg-on-primary/10'
+const whiteBar = 'sticky top-0 z-50 bg-surface-base/95 backdrop-blur border-b border-surface-border'
+
+// Static strings so Tailwind can see every class.
+const LOOKS: Record<Exclude<HeaderStyle, 'h3' | 'h8'>, Look> = {
+  current: { header: whiteBar, row: 'h-16', nav: 'flex-1 justify-center', link: barLink, icon: quietIcon, cta: 'btn btn-accent', burger: 'text-text-primary active:bg-surface-hover' },
+  h1: { header: whiteBar, row: 'h-16', nav: 'flex-1 justify-end', link: barLink, icon: quietIcon, cta: 'btn btn-accent', burger: 'text-text-primary active:bg-surface-hover' },
+  h2: { header: 'sticky top-0 z-50 bg-brand-deep', row: 'h-16', nav: 'flex-1 justify-end', link: onDarkLink, icon: onDarkIcon, cta: 'btn btn-accent', burger: 'text-on-primary active:bg-on-primary/10', dark: true },
+  h5: {
+    header: 'sticky top-0 z-50 bg-brand-soft border-b border-brand-primary/15',
+    row: 'h-16',
+    nav: 'flex-1 justify-end gap-1',
+    link: `${barBase} rounded-full text-text-primary/85 hover:bg-surface-card hover:text-brand-primary`,
+    icon: 'text-text-primary/80 hover:bg-surface-card hover:text-brand-primary',
+    cta: 'btn btn-accent !rounded-full',
+    burger: 'text-text-primary active:bg-surface-card',
+  },
+  h6: {
+    header: whiteBar,
+    row: 'h-16',
+    nav: 'flex-1 justify-end gap-2 self-stretch items-stretch',
+    link: `${barBase} h-full border-b-[3px] border-transparent text-text-primary/80 hover:text-brand-primary hover:border-brand-primary`,
+    icon: quietIcon,
+    cta: 'btn btn-accent',
+    burger: 'text-text-primary active:bg-surface-hover',
+  },
+  h9: {
+    header: 'sticky top-0 z-50 px-3 pt-3',
+    row: 'h-14 bg-surface-card/95 backdrop-blur border border-surface-border rounded-2xl',
+    nav: 'flex-1 justify-end',
+    link: barLink,
+    icon: quietIcon,
+    cta: 'btn btn-primary !rounded-full',
+    burger: 'text-text-primary active:bg-surface-hover',
+  },
+  h10: {
+    header: 'sticky top-0 z-50 bg-surface-base/95 backdrop-blur border-b border-surface-border border-t-4 border-t-accent',
+    row: 'h-16',
+    nav: 'flex-1 justify-end',
+    link: `${barBase} !text-sm rounded-lg text-text-muted hover:text-brand-primary hover:bg-surface-hover`,
+    icon: quietIcon,
+    cta: 'btn btn-accent',
+    burger: 'text-text-primary active:bg-surface-hover',
+  },
+}
+
+function headerStyle(settings: SiteSettings): HeaderStyle {
+  const s = settings.nav.headerStyle
+  return s && (s === 'h3' || s === 'h8' || s in LOOKS) ? s : 'current'
+}
+
+function BrandLogo({ settings, dark }: { settings: SiteSettings; dark?: boolean }) {
+  if (!dark) return <Logo settings={settings} />
+  // Text logos turn white; image logos get a small white chip so a dark logo never disappears.
+  return settings.logo ? (
+    <span className="inline-flex rounded-lg bg-white px-2">
+      <Logo settings={settings} />
+    </span>
+  ) : (
+    <span className="[&_span]:!text-on-primary">
+      <Logo settings={settings} />
+    </span>
+  )
+}
+
 export default function SiteHeader({ settings, categories }: Props) {
   const items = buildHeaderMenu(settings, categories)
   const { visible, more } = splitMenu(items, settings.nav.maxVisible)
   const { ctaLabel, ctaHref } = settings.nav
   const showSearch = settings.modules.blog
+  const style = headerStyle(settings)
 
-  return (
-    <header className="sticky top-0 z-50 h-16 bg-surface-base/95 backdrop-blur border-b border-surface-border">
-      <div className="max-w-page mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-6">
-        <Logo settings={settings} />
+  const menu = (linkClass: string, className: string) => (
+    <nav className={`hidden lg:flex items-center gap-0.5 ${className}`} aria-label="Main">
+      {visible.map((item, i) => (
+        <BarItem key={`${item.href}-${item.label}`} item={item} onRight={i >= Math.ceil(visible.length / 2)} linkClass={linkClass} />
+      ))}
+      {more.length > 0 && <MoreItem items={more} linkClass={linkClass} />}
+    </nav>
+  )
+  const searchIcon = (cls: string) =>
+    showSearch && (
+      <Link prefetch={false} href="/search" aria-label="Search" className={`inline-flex items-center justify-center w-11 h-11 rounded-lg transition-colors ${cls}`}>
+        <Search size={19} />
+      </Link>
+    )
+  const cta = (cls: string) =>
+    ctaLabel &&
+    ctaHref && (
+      <Link prefetch={false} href={ctaHref} className={`${cls} ms-2 !min-h-[40px] !py-2`}>
+        {ctaLabel}
+      </Link>
+    )
+  const mobile = (burger: string) => <MobileMenu items={items} ctaLabel={ctaLabel} ctaHref={ctaHref} showSearch={showSearch} buttonClassName={burger} />
+  const wrap = 'max-w-page mx-auto px-4 sm:px-6 lg:px-8'
 
-        <nav className="hidden lg:flex items-center gap-0.5 flex-1 justify-center" aria-label="Main">
-          {visible.map((item, i) => (
-            <BarItem key={`${item.href}-${item.label}`} item={item} onRight={i >= Math.ceil(visible.length / 2)} />
-          ))}
-          {more.length > 0 && <MoreItem items={more} />}
-        </nav>
-
-        <div className="hidden lg:flex items-center gap-0.5">
-          {showSearch && (
-            <Link prefetch={false} href="/search" aria-label="Search" className="inline-flex items-center justify-center w-11 h-11 rounded-lg text-text-primary/80 hover:text-brand-primary hover:bg-surface-hover transition-colors">
-              <Search size={19} />
-            </Link>
-          )}
-          {ctaLabel && ctaHref && (
-            <Link prefetch={false} href={ctaHref} className="btn btn-accent ms-2 !min-h-[40px] !py-2">
-              {ctaLabel}
-            </Link>
-          )}
+  // H3: logo centred on top, menu on its own row underneath.
+  if (style === 'h3') {
+    return (
+      <header className="sticky top-0 z-50 bg-surface-base/95 backdrop-blur border-b-2 border-brand-primary">
+        <div className={`${wrap} h-16 lg:h-[72px] flex items-center justify-between lg:justify-center gap-4 relative`}>
+          <Logo settings={settings} />
+          <div className="hidden lg:flex items-center gap-0.5 absolute end-4 sm:end-6 lg:end-8">
+            {searchIcon(quietIcon)}
+            {cta('btn btn-accent')}
+          </div>
+          {mobile('text-text-primary active:bg-surface-hover')}
         </div>
+        <div className={`${wrap} hidden lg:block border-t border-surface-border`}>{menu(barLink, 'justify-center h-12')}</div>
+      </header>
+    )
+  }
 
-        <MobileMenu items={items} ctaLabel={ctaLabel} ctaHref={ctaHref} showSearch={showSearch} />
+  // H8: logo and a search box on top, menu in a dark brand bar underneath.
+  if (style === 'h8') {
+    return (
+      <header className="sticky top-0 z-50 bg-surface-base">
+        <div className={`${wrap} h-16 flex items-center justify-between gap-6`}>
+          <Logo settings={settings} />
+          <div className="hidden lg:flex items-center gap-2">
+            {showSearch && (
+              <Link
+                prefetch={false}
+                href="/search"
+                className="inline-flex items-center gap-2 w-64 min-h-[40px] px-3 rounded-lg border border-surface-border bg-surface-card text-sm text-text-muted hover:border-brand-primary/50 transition-colors"
+              >
+                <Search size={16} aria-hidden="true" />
+                Search guides…
+              </Link>
+            )}
+            {cta('btn btn-accent')}
+          </div>
+          {mobile('text-text-primary active:bg-surface-hover')}
+        </div>
+        <div className="hidden lg:block bg-brand-deep">
+          <div className={wrap}>{menu(onDarkLink, 'h-12')}</div>
+        </div>
+      </header>
+    )
+  }
+
+  const look = LOOKS[style]
+  return (
+    <header className={look.header}>
+      <div className={`${style === 'h9' ? 'max-w-page mx-auto' : wrap}`}>
+        <div className={`${look.row} ${style === 'h9' ? 'px-4' : ''} flex items-center justify-between gap-6`}>
+          <BrandLogo settings={settings} dark={look.dark} />
+          {menu(look.link, look.nav)}
+          <div className="hidden lg:flex items-center gap-0.5">
+            {searchIcon(look.icon)}
+            {cta(look.cta)}
+          </div>
+          {mobile(look.burger)}
+        </div>
       </div>
     </header>
   )
