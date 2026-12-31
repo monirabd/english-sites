@@ -15,7 +15,7 @@ import SanityImage from '@/components/ui/SanityImage'
 import { splitBodyForAds } from '@/lib/ads'
 import { getCountry } from '@/lib/country'
 import { absoluteUrl, formatDate, readTimeLabel } from '@/lib/format'
-import { collectFaqs, getHeadings, wordCount } from '@/lib/headings'
+import { collectFaqs, dropFaqHeadings, getHeadings, wordCount } from '@/lib/headings'
 import { articleSchema, breadcrumbSchema, faqSchema, reviewSchema } from '@/lib/schema'
 import { buildMetadata } from '@/lib/seo'
 import { getSettings } from '@/lib/settings'
@@ -81,8 +81,8 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
   }
 
   const country = getCountry(settings.country)
-  const related = await getRelatedPosts(post.category?._id, post._id, 4)
-  const body: PortableTextBlock[] = post.body ?? []
+  const related = await getRelatedPosts(post.category?._id, post._id, 4, post.title)
+  const body: PortableTextBlock[] = dropFaqHeadings(post.body)
   const headings = getHeadings(body)
   const faqs = collectFaqs(body)
   const showAds = !post.noAds && Boolean(settings.ads.adsenseClientId)

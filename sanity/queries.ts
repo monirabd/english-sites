@@ -189,13 +189,39 @@ export const getPostBySlug = cache(async (slug: string): Promise<Post | null> =>
 })
 
 /**
- * Same-category articles first; if there are fewer than `limit`, the newest
- * articles from elsewhere fill the gaps. The second query (and its broad
- * "posts" tag) only runs for small categories, so on a mature site publishing
- * one article does not invalidate every other article page.
+ * "Keep reading": the closest articles first.
+ *  1. same category;
+ *  2. if that is not enough: articles from the same category family (parent, sister and child
+ *     categories, then the rest of the same top-level category), closest first, and among equals
+ *     the ones whose titles share the most words with this article (e.g. "turtle", "gecko");
+ *  3. only then articles from elsewhere that share title words;
+ *  4. last, other recent articles, mixed per article so one post doesn't show under every article.
+ * Steps 2-4 only run when the category is small, so on a big category nothing changes.
  */
+const STOP = new Set(('a an and are as at be best can do does for from get how i in is it my of on or that the their this to ' +
+  'what when where which who why will with you your vs guide tips easy simple ways way should need much many long often ' +
+  'keep make use using after before about without into over under more most').split(' '))
+
+function titleWords(t: string | undefined): Set<string> {
+  return new Set(
+    (t ?? '').toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/[\s-]+/)
+      .map((w) => (w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w))
+      .filter((w) => w.length > 2 && !STOP.has(w)),
+  )
+}
+
+function hashMix(a: string, b: string): number {
+  let h = 0
+  for (const ch of a + '|' + b) h = (h * 31 + ch.charCodeAt(0)) | 0
+  return h
+}
+
+const RELATED_CARD = POST_CARD.trim().replace(/\}$/, ', "_catId": category._ref, "_parentId": category->parent._ref, "_gpId": category->parent->parent._ref }')
+
+type RelatedCandidate = PostCardData & { _catId?: string; _parentId?: string; _gpId?: string }
+
 export const getRelatedPosts = cache(
-  async (categoryId: string | undefined, excludeId: string, limit = 4): Promise<PostCardData[]> => {
+  async (categoryId: string | undefined, excludeId: string, limit = 4, title?: string): Promise<PostCardData[]> => {
     const same = categoryId
       ? await sanityFetch<PostCardData[]>({
           query: `*[${LISTED} && _id != $excludeId && category._ref == $categoryId]
@@ -207,13 +233,49 @@ export const getRelatedPosts = cache(
       : []
     if (same.length >= limit) return same
 
-    const others = await sanityFetch<PostCardData[]>({
-      query: `*[${LISTED} && !(_id in $skip)] | order(publishedAt desc) [0...$limit] ${POST_CARD}`,
-      params: { skip: [excludeId, ...same.map((p) => p._id)], limit: limit - same.length },
+    const tree = categoryId
+      ? await sanityFetch<{ parent?: string; gp?: string } | null>({
+          query: `*[_type == "category" && _id == $categoryId][0]{ "parent": parent._ref, "gp": parent->parent._ref }`,
+          params: { categoryId },
+          tags: ['categories'],
+          fallback: null,
+        })
+      : null
+    const cands = await sanityFetch<RelatedCandidate[]>({
+      query: `*[${LISTED} && !(_id in $skip)] | order(publishedAt desc) [0...120] ${RELATED_CARD}`,
+      params: { skip: [excludeId, ...same.map((p) => p._id)] },
       tags: ['posts'],
       fallback: [],
     })
-    return [...same, ...others]
+
+    const cat = categoryId
+    const parent = tree?.parent
+    const gp = tree?.gp
+    const top = gp || parent || cat
+    const mine = titleWords(title)
+    const family = (c: RelatedCandidate): number => {
+      if (!cat) return 0
+      if (parent && (c._catId === parent || c._parentId === parent)) return 3       // parent or sister category
+      if (c._parentId === cat || c._gpId === cat) return 3                           // child categories
+      if (top && (c._catId === top || c._parentId === top || c._gpId === top)) return 2 // same top-level category
+      return 0
+    }
+    const overlap = (c: RelatedCandidate): number => {
+      let n = 0
+      for (const w of titleWords(c.title)) if (mine.has(w)) n++
+      return n
+    }
+    const scored = cands.map((c) => ({ c, f: family(c), o: overlap(c), mix: hashMix(excludeId, c._id) }))
+    const close = scored
+      .filter((x) => x.f > 0 || x.o > 0)
+      .sort((a, b) => b.f - a.f || b.o - a.o || a.mix - b.mix)
+    const rest = scored.filter((x) => x.f === 0 && x.o === 0).sort((a, b) => a.mix - b.mix)
+    const picked = [...close, ...rest].slice(0, limit - same.length).map(({ c }) => {
+      const { _catId, _parentId, _gpId, ...card } = c
+      void _catId; void _parentId; void _gpId
+      return card as PostCardData
+    })
+    return [...same, ...picked]
   },
 )
 
