@@ -22,6 +22,21 @@ function textOf(block: PortableTextBlock): string {
   return children.map((c) => c?.text ?? '').join('').trim()
 }
 
+/**
+ * Drop a heading like "FAQ" / "FAQs" / "Frequently asked questions" that sits right before an FAQ block:
+ * the FAQ block prints its own "Frequently asked questions" heading, so the page showed two (one of them empty).
+ */
+const FAQ_HEADING = /^(faqs?|frequently asked questions|common questions)\b[\s:?.!-]*([a-z\s]{0,40})?$/i
+export function dropFaqHeadings(body: PortableTextBlock[] | undefined): PortableTextBlock[] {
+  const list = body ?? []
+  return list.filter((block, i) => {
+    if (block._type !== 'block' || (block.style !== 'h2' && block.style !== 'h3')) return true
+    if (!FAQ_HEADING.test(textOf(block))) return true
+    const next = list.slice(i + 1).find((b) => !(b._type === 'block' && !textOf(b)))
+    return next?._type !== 'faqBlock'
+  })
+}
+
 /** H2/H3 headings with unique, stable anchor ids — shared by the article body and the table of contents. */
 export function getHeadings(body: PortableTextBlock[] | undefined): HeadingInfo[] {
   const seen = new Map<string, number>()
